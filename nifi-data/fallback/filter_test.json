@@ -1,0 +1,21 @@
+[
+  {
+    "id": "test-edit-book",
+    "kind": "edit-book",
+    "timestamp": "2026-12-09T00:00:00Z"
+  },
+  {
+    "id": "test-add-book",
+    "kind": "add-book",
+    "timestamp": "2026-12-09T00:01:00Z"
+  },
+  {
+    "id": "test-add-cover",
+    "kind": "add-cover",
+    "timestamp": "2026-12-09T00:02:00Z"
+  },
+  {
+    "id": "test-missing-kind",
+    "timestamp": "2026-12-09T00:03:00Z"
+  }
+]

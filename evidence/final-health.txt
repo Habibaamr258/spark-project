@@ -1,0 +1,13 @@
+Final stack verification
+NiFi image: apache/nifi:1.28.1; container health: healthy
+Kafka image: apache/kafka:4.1.1; container health: healthy
+NiFi UI: HTTPS responded with HTTP 200
+Root processors: 7; all VALID and RUNNING
+ERROR-level NiFi bulletins visible: 0
+DistributedMapCacheServer: ENABLED
+DistributedMapCacheClientService: ENABLED
+Fallback GetFile: STOPPED
+InvokeHTTP schedule: 60 sec
+Queue before PublishKafka: threshold 5; other root queues: threshold 10000
+Kafka topic: openlibrary-changes; 1 partition; replication factor 1
+NiFi container runtime: OpenJDK 11.0.25; course JDK 21 requirement remains unresolved

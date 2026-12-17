@@ -1,0 +1,16 @@
+Back-pressure test checkpoint while PublishKafka was stopped.
+NiFi was restarted immediately before this test to empty the in-memory duplicate cache.
+PublishKafka output queue and live-path intermediate queues used a five-FlowFile threshold.
+Expected: the publish queue becomes full and NiFi back-pressures upstream processors.
+Observed queues:
+queue=AttributesToJSON - Build safe message -> PublishKafka_2_6 - Send to Kafka; queued=5; threshold=5; use=100%
+queue=DetectDuplicate - Recent ID check -> RouteOnAttribute - Select change kinds; queued=7; threshold=5; use=100%
+queue=InvokeHTTP - Poll Open Library -> SplitJson - One change per FlowFile; queued=1; threshold=5; use=20%
+queue=PublishKafka_2_6 - Send to Kafka -> Funnel; queued=0; threshold=5; use=0%
+queue=EvaluateJsonPath - Safe fields only -> DetectDuplicate - Recent ID check; queued=5; threshold=5; use=100%
+queue=SplitJson - One change per FlowFile -> EvaluateJsonPath - Safe fields only; queued=78; threshold=5; use=100%
+queue=Fallback output -> SplitJson - One change per FlowFile; queued=0; threshold=5; use=0%
+queue=RouteOnAttribute - Select change kinds -> AttributesToJSON - Build safe message; queued=5; threshold=5; use=100%
+Intermediate queues at or above threshold: 4
+Source was stopped at the checkpoint; PublishKafka was then restarted and the queues drained.
+Temporary thresholds restored (only pre-PublishKafka remains 5); InvokeHTTP restored to 60 sec.

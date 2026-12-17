@@ -1,0 +1,5 @@
+.env
+nifi-data/output/*
+!nifi-data/output/.gitkeep
+*.log
+
