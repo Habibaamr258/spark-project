@@ -39,7 +39,7 @@ services:
       SINGLE_USER_CREDENTIALS_USERNAME: ${NIFI_USERNAME:-student}
       SINGLE_USER_CREDENTIALS_PASSWORD: ${NIFI_PASSWORD:?Copy .env.example to .env and set a password of at least 12 characters}
       NIFI_WEB_HTTPS_PORT: 8443
-      NIFI_WEB_PROXY_HOST: localhost:8443
+      NIFI_WEB_PROXY_HOST: ${CODESPACE_NAME:-local}-8443.app.github.dev,localhost:8443
     volumes:
       - ./nifi-data/fallback:/opt/nifi/nifi-current/fallback
       - ./nifi-data/output:/opt/nifi/nifi-current/output

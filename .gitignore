@@ -3,3 +3,4 @@ nifi-data/output/*
 !nifi-data/output/.gitkeep
 *.log
 
+__pycache__/
