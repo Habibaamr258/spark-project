@@ -1,7 +1,0 @@
-Kafka test: PASS
-Messages before 20-record run: 733
-Messages after 20-record run: 748
-Observed message delta: 15
-NiFi PublishKafka_2_6 input delta during that run: 15
-All consumed records with exactly id, kind, timestamp: 748 of 748
-No other message fields were present.
