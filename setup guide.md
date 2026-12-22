@@ -31,6 +31,7 @@ Open Library Recent Changes API
 | Apache NiFi | 1.28.1 | Runs in Docker, on JDK 21 (see `nifi/Dockerfile`) |
 | Apache Kafka | 4.1.1 | Single broker, KRaft mode, runs in Docker |
 | Docker Desktop / Compose | Recent version | Windows requires WSL2 and hardware virtualization |
+| Kafka UI (kafbat) | 1.5.1 | Runs in Docker, `http://localhost:8080`, this computer only |
 | Java | JDK 21 | Required by the project; Spark needs a compatible local Java runtime |
 | Apache Spark | 3.5.9 (Scala 2.12) | Tested in WSL2. 4.0.5 (Scala 2.13) also works |
 | Spark Kafka Connector | Matching package | Must match the Spark and Scala versions |
@@ -507,11 +508,14 @@ Kafka topics retain messages from earlier runs. For the project's single-broker 
 From the project folder, in WSL2 or Linux:
 
 ```bash
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 spark-submit \
+SPARK_ENV_LOADED=1 JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 spark-submit \
   --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.9 \
   spark/openlibrary_stream.py --output-mode complete \
   --checkpoint file://$HOME/ol-checkpoint
 ```
+
+`SPARK_ENV_LOADED=1` makes Spark skip `conf/spark-env.sh`, which may set another
+Java version and override `JAVA_HOME`.
 
 If you recreate Kafka, delete the checkpoint first (`rm -rf ~/ol-checkpoint`).
 Options and design choices: [`spark/README.md`](spark/README.md).
@@ -534,6 +538,8 @@ Options and design choices: [`spark/README.md`](spark/README.md).
 | Spark stops with "offset was changed" | Kafka was recreated but the checkpoint is old. Delete the checkpoint folder |
 | Spark prints nothing for the fallback file | Use `--output-mode complete`. In `append` mode a window is printed only after newer data closes it |
 | NiFi refuses to change a queue threshold | Stop the processor after that queue first |
+| Spark runs on the wrong Java version | `conf/spark-env.sh` overrides `JAVA_HOME`. Add `SPARK_ENV_LOADED=1` before the command |
+| A message sent from Kafka UI is not counted | It must be valid JSON with `kind` and a UTC `timestamp`. In `append` mode, old timestamps are dropped as late |
 | Spark cannot load the Kafka source | Check the Spark, Scala, and Kafka connector versions for compatibility |
 
 ---

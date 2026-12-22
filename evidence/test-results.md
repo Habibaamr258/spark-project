@@ -1,7 +1,7 @@
 # Test results
 
 All six tests were run on 22 December 2026 on one clean stack: NiFi 1.28.1 on
-JDK 21, Kafka 4.1.1, and Spark 3.5.9 (Scala 2.12) on JDK 21 in WSL2. They ran in
+JDK 21, Kafka 4.1.1, and Spark 3.5.9 (Scala 2.12) on JDK 17 in WSL2. They ran in
 the order below, so the Kafka total grows from one test to the next.
 Screenshots are in [`screenshots/`](screenshots/), raw output in [`logs/`](logs/).
 
@@ -95,5 +95,8 @@ Screenshots are in [`screenshots/`](screenshots/), raw output in [`logs/`](logs/
 - Controller services: [screenshot](screenshots/08-controller-services.png)
 - Spark in `append` mode, each closed window printed once:
   [log](logs/spark-append.txt)
+- Spark on JDK 21: the tests that need no Kafka pass, and a message sent by hand
+  from Kafka UI to a separate test topic was counted. The six tests above were not
+  repeated on JDK 21.
 - Spark tests that need no Kafka: [output](../spark/tests/offline-test-output.txt)
 - Flow that saves a fallback file: [screenshot](screenshots/02-save-fallback-group.png)

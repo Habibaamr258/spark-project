@@ -22,6 +22,9 @@ spark-submit \
   spark/openlibrary_stream.py
 ```
 
+If `conf/spark-env.sh` in your Spark folder sets `JAVA_HOME`, it wins over the one
+in your shell. Put `SPARK_ENV_LOADED=1` before the command to skip that file.
+
 The `--packages` version must match `spark-submit --version` exactly
 (the `_2.12` or `_2.13` part is the Scala version of your Spark). Spark runs on the host, so
 it uses the host listener `localhost:9092`; NiFi inside Docker uses `kafka:29092`.

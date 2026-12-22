@@ -11,6 +11,7 @@ A real-time data pipeline that collects recent changes from the **Open Library A
 - **Apache NiFi 1.28.1** – Data ingestion and filtering.
 - **Apache Kafka 4.1.1** – Real-time message streaming.
 - **Apache Spark Structured Streaming** – Stream processing and aggregation.
+- **Kafka UI (kafbat) 1.5.1** – Web page to browse the topic and send test messages.
 - **Docker & Docker Compose** – Environment setup and service management.
 - **Java JDK 21** – Project runtime requirement.
 
@@ -52,6 +53,7 @@ Each published message contains:
 5. `python setup_flow.py`, then `python setup_flow.py start`. This sends the 20-record fallback file.
 6. Run the Spark job ([Spark README](spark/README.md)).
 7. For live data, start `InvokeHTTP - Poll Open Library` in the NiFi UI.
+8. To send your own messages, open Kafka UI at `http://localhost:8080` ([how](commands.md)).
 
 Full instructions: **[Setup Guide](setup%20guide.md)**.
 

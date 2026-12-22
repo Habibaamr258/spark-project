@@ -21,6 +21,12 @@ seconds. The file appears in `nifi-data/output/` with only `id`, `kind` and
 Wait until Kafka and NiFi report `healthy`. Open `https://localhost:8443/nifi`
 and sign in using `.env`. Accept the self-signed certificate warning.
 
+If Kafka is already running and only Kafka UI is missing:
+
+```powershell
+docker compose up -d --no-deps kafka-ui
+```
+
 Create the topic (one partition and one replica):
 
 ```powershell
@@ -32,6 +38,19 @@ Start a consumer on the host. It prints each message on its own line:
 ```powershell
 docker exec openlibrary-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic openlibrary-changes --from-beginning
 ```
+
+Send a message by hand with Kafka UI at `http://localhost:8080`: open
+**Topics**, `openlibrary-changes`, **Produce Message**, and paste a record into
+**Value**. Leave **Key** empty.
+
+```json
+{"id": "manual-1", "kind": "add-book", "timestamp": "2026-12-22T18:30:00"}
+```
+
+- `timestamp` is in UTC and decides which 1-minute window the record is counted in.
+- The message goes straight into Kafka, after NiFi. The filter and the duplicate
+  check don't see it, so Spark counts any `kind` and any repeated `id`.
+- Don't send messages by hand during the count tests: they change the totals.
 
 To restart NiFi for the restart test:
 

@@ -56,6 +56,21 @@ services:
       start_period: 240s
     restart: unless-stopped
 
+  # Web page to browse the topic and send test messages by hand.
+  # It has no login, so it is only reachable from this computer.
+  kafka-ui:
+    image: ghcr.io/kafbat/kafka-ui:v1.5.1
+    container_name: openlibrary-kafka-ui
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: openlibrary
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+    restart: unless-stopped
+
 volumes:
   nifi-conf-data:
     external: true
