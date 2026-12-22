@@ -1,0 +1,16 @@
+# Optional: a web page to browse the topic and send messages by hand.
+# docker compose -f docker-compose.yml -f docker-compose.kafka-ui.yml up -d --wait
+# Open http://localhost:8080 (no login, so only this computer can reach it).
+services:
+  kafka-ui:
+    image: ghcr.io/kafbat/kafka-ui:v1.5.1
+    container_name: openlibrary-kafka-ui
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: openlibrary
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+    restart: unless-stopped

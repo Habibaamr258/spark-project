@@ -28,8 +28,7 @@ services:
     restart: unless-stopped
 
   nifi:
-    build: ./nifi
-    image: openlibrary-nifi:1.28.1-jdk21
+    image: apache/nifi:1.28.1
     container_name: openlibrary-nifi
     depends_on:
       kafka:
@@ -39,8 +38,6 @@ services:
     environment:
       SINGLE_USER_CREDENTIALS_USERNAME: ${NIFI_USERNAME:-student}
       SINGLE_USER_CREDENTIALS_PASSWORD: ${NIFI_PASSWORD:?Copy .env.example to .env and set a password of at least 12 characters}
-      # InvokeHTTP reads this through ${CONTACT_EMAIL} in its User-Agent.
-      CONTACT_EMAIL: ${CONTACT_EMAIL:?Set CONTACT_EMAIL in .env (Open Library asks for a contact address)}
       NIFI_WEB_HTTPS_PORT: 8443
       NIFI_WEB_PROXY_HOST: ${CODESPACE_NAME:-local}-8443.app.github.dev,localhost:8443
     volumes:
@@ -54,21 +51,6 @@ services:
       timeout: 10s
       retries: 20
       start_period: 240s
-    restart: unless-stopped
-
-  # Web page to browse the topic and send test messages by hand.
-  # It has no login, so it is only reachable from this computer.
-  kafka-ui:
-    image: ghcr.io/kafbat/kafka-ui:v1.5.1
-    container_name: openlibrary-kafka-ui
-    depends_on:
-      kafka:
-        condition: service_healthy
-    ports:
-      - "127.0.0.1:8080:8080"
-    environment:
-      KAFKA_CLUSTERS_0_NAME: openlibrary
-      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
     restart: unless-stopped
 
 volumes:

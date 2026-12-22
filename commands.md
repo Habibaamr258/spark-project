@@ -6,26 +6,26 @@ In a PowerShell terminal:
 Copy-Item .env.example .env
 # Edit .env: set CONTACT_EMAIL and NIFI_PASSWORD (at least 12 characters).
 
-docker volume create openlibrary-nifi-conf-data
-docker compose up -d --build --wait
+# Save a real response for fallback tests, but persist only the approved fields.
+$ua = "StudentProject-NiFi/1.0 (contact: your-email@example.edu)"
+$clean = @(& curl.exe -fsSL -A $ua "https://openlibrary.org/recentchanges.json?limit=100" |
+  ConvertFrom-Json | Select-Object id, kind, timestamp)
+$clean | ConvertTo-Json -Depth 3 | Set-Content nifi-data\fallback\recentchanges_live.json -Encoding utf8NoBOM
+($clean | Select-Object -First 20) | ConvertTo-Json -Depth 3 |
+  Set-Content nifi-data\fallback\recentchanges_20.json -Encoding utf8NoBOM
+
+docker compose up -d
 docker compose ps
 docker compose logs --tail 100 kafka nifi
 ```
 
-To save a new fallback response, open the NiFi group **Save fallback -
-InvokeHTTP to PutFile**, start its four processors, and stop them after a few
-seconds. The file appears in `nifi-data/output/` with only `id`, `kind` and
-`timestamp`; author and IP are removed before it is written. Copy it to
-`nifi-data/fallback/` to use it.
+The raw response is processed in memory and is not written to disk or printed.
+Only `id`, `kind`, and `timestamp` are saved in the fixtures. Replace the
+example contact address in `$ua` with your own contact address before running
+the command.
 
 Wait until Kafka and NiFi report `healthy`. Open `https://localhost:8443/nifi`
 and sign in using `.env`. Accept the self-signed certificate warning.
-
-If Kafka is already running and only Kafka UI is missing:
-
-```powershell
-docker compose up -d --no-deps kafka-ui
-```
 
 Create the topic (one partition and one replica):
 
@@ -39,19 +39,6 @@ Start a consumer on the host. It prints each message on its own line:
 docker exec openlibrary-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic openlibrary-changes --from-beginning
 ```
 
-Send a message by hand with Kafka UI at `http://localhost:8080`: open
-**Topics**, `openlibrary-changes`, **Produce Message**, and paste a record into
-**Value**. Leave **Key** empty.
-
-```json
-{"id": "manual-1", "kind": "add-book", "timestamp": "2026-12-22T18:30:00"}
-```
-
-- `timestamp` is in UTC and decides which 1-minute window the record is counted in.
-- The message goes straight into Kafka, after NiFi. The filter and the duplicate
-  check don't see it, so Spark counts any `kind` and any repeated `id`.
-- Don't send messages by hand during the count tests: they change the totals.
-
 To restart NiFi for the restart test:
 
 ```powershell
@@ -60,14 +47,12 @@ docker compose ps
 docker compose logs --tail 100 nifi
 ```
 
-Back-pressure test, in the NiFi UI:
-
-1. Stop all processors. NiFi won't change a queue while the processor after it runs.
-2. Set the back-pressure object threshold of each queue to 5.
-3. Start everything except `PublishKafka_2_6` and `InvokeHTTP`.
-4. Start `InvokeHTTP` for one poll, then stop it. The full queues turn red.
-5. Start `PublishKafka_2_6`. The queues empty.
-6. Stop all processors and set the thresholds back to 10000.
+To stop Kafka publishing during the back-pressure test, stop the processor in
+the NiFi UI. Set the queue immediately before PublishKafka to 5 objects; to
+show the effect propagating upstream, temporarily set the other live-path
+queues to 5 as well. Start InvokeHTTP, capture the full queues, then restart
+PublishKafka and restore all other thresholds to 10000. Keep the
+pre-PublishKafka threshold at 5.
 
 For a clean stop after collecting the evidence:
 

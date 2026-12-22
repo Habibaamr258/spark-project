@@ -4,14 +4,29 @@ A real-time data pipeline that collects recent changes from the **Open Library A
 
 ## Architecture
 
-![Architecture diagram](docs/architecture.png)
+```text
+Open Library API
+       |
+       v
+   Apache NiFi
+ (Ingestion & Filtering)
+       |
+       v
+ Apache Kafka
+(openlibrary-changes)
+       |
+       v
+Spark Structured Streaming
+       |
+       v
+    Console Output
+```
 
 ## Technologies
 
 - **Apache NiFi 1.28.1** – Data ingestion and filtering.
 - **Apache Kafka 4.1.1** – Real-time message streaming.
 - **Apache Spark Structured Streaming** – Stream processing and aggregation.
-- **Kafka UI (kafbat) 1.5.1** – Web page to browse the topic and send test messages.
 - **Docker & Docker Compose** – Environment setup and service management.
 - **Java JDK 21** – Project runtime requirement.
 
@@ -46,40 +61,27 @@ Each published message contains:
 
 ## Getting Started
 
-1. Copy `.env.example` to `.env`. Set a NiFi password and your contact email.
-2. `docker volume create openlibrary-nifi-conf-data`
-3. `docker compose up -d --build --wait`
-4. Create the topic (command in the setup guide, section 2.5).
-5. `python setup_flow.py`, then `python setup_flow.py start`. This sends the 20-record fallback file.
-6. Run the Spark job ([Spark README](spark/README.md)).
-7. For live data, start `InvokeHTTP - Poll Open Library` in the NiFi UI.
-8. To send your own messages, open Kafka UI at `http://localhost:8080` ([how](commands.md)).
+1. Clone the repository.
+2. Configure the required environment variables using `.env.example`.
+3. Start the services using Docker Compose.
+4. Configure and run the NiFi flow.
+5. Run the Spark Structured Streaming application.
 
-Full instructions: **[Setup Guide](setup%20guide.md)**.
-
-## Documents
-
-| Document | Contents |
-|---|---|
-| [Setup guide](setup%20guide.md) | Installation, running, clean tests, common issues |
-| [Filter rules](docs/filter-rules.md) | Change kinds, our rules and reasons, kept and dropped counts |
-| [Test results](evidence/test-results.md) | All six tests with screenshots and logs |
-| [Spark job](spark/README.md) | `spark-submit` command and design choices |
+For detailed installation, configuration, commands, and testing instructions, see **[Setup Guide](setup%20guide.md)**.
 
 ## Repository Structure
 
 ```text
 spark-project/
-├── docs/                 architecture diagram, filter rules
-├── evidence/             test results, screenshots, logs
-├── nifi/                 Dockerfile: NiFi 1.28.1 on JDK 21
-├── nifi-conf-export/     exported NiFi flow
-├── nifi-data/fallback/   saved API responses
-├── spark/                Spark job and its tests
+├── evidence/
+│   └── Kafka_evidence/
+├── nifi-conf-export/
+├── nifi-data/
 ├── docker-compose.yml
-├── setup_flow.py         loads and starts the flow
+├── .env.example
 ├── commands.md
-└── setup guide.md
+├── setup guide.md
+└── README.md
 ```
 
 ## Team Project
