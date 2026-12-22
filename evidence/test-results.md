@@ -1,16 +1,99 @@
 # Test results
 
-These results were recorded from the running Compose stack and NiFi REST/Kafka
-counts. Screenshots were not captured in this environment; use
-[`screenshot-checklist.md`](screenshot-checklist.md) to capture the listed UI
-screens locally.
+All six tests were run on 22 December 2026 on one clean stack: NiFi 1.28.1 on
+JDK 21, Kafka 4.1.1, and Spark 3.5.9 (Scala 2.12) on JDK 21 in WSL2. They ran in
+the order below, so the Kafka total grows from one test to the next.
+Screenshots are in [`screenshots/`](screenshots/), raw output in [`logs/`](logs/).
 
-| Test | What I did | Expected result | Actual result | Screenshot proof |
-|---|---|---|---|---|
-| Source | Start InvokeHTTP and inspect its outgoing queue and provenance. | The endpoint returns 100 records per response and NiFi records the fetch. | **PASS.** HTTP 200; two source FlowFiles produced 200 SplitJson records; provenance query found eight InvokeHTTP RECEIVE events. | Not captured here; capture `01-source.png`. |
-| Filter | Process a four-record sample with selected, unrelated, and missing-kind records. | Two selected continue; one unmatched and one missing-kind are dropped. | **PASS.** Two selected marker messages appeared in Kafka; neither dropped marker appeared; zero duplicates. | Not captured here; capture `02-filter.png`. |
-| Kafka | Consume the topic and compare its change in message count with PublishKafka input. | One JSON object per message with only `id`, `kind`, and `timestamp`. | **PASS.** Topic count changed from 733 to 748 (+15), matching PublishKafka's +15 input count. All 748 consumed messages had exactly the three approved fields. | Not captured here; capture `03-kafka.png`. |
-| End-to-end | Enable fallback and process the sanitized 20-record fixture. | Kept + unmatched + missing-kind + duplicates equals 20. | **PASS.** 20 input; 15 kept/published, five unmatched, zero duplicates. | Not captured here; capture `04-fallback-20.png`. |
-| Restart | Run `docker compose restart nifi`, then inspect the flow and processor counts. | Flow resumes; an in-memory cache reset can allow previously seen IDs again. | **PASS.** InvokeHTTP returned to RUNNING; SplitJson processed 100 records and RouteOnAttribute passed 91. No duplicate repeat was asserted. Count-only details: [`restart-result.txt`](restart-result.txt). | Not captured here; capture `05-restart.png`. |
-| Back pressure | Restart NiFi to clear its in-memory cache, stop PublishKafka, temporarily set live-path queues to five, then start InvokeHTTP. | Publish queue reaches five and full queues back-pressure upstream; restarting PublishKafka drains the queues. | **PASS.** Publish queue reached 5/5. Four intermediate queues reached or exceeded 5; the largest observed queue was 78 against threshold 5. PublishKafka was restarted, queues drained, other thresholds were restored to 10000, the publish queue remained at 5, and InvokeHTTP returned to 60 sec. See [`backpressure-result.txt`](backpressure-result.txt). | Not captured here; capture `06-backpressure.png` and the post-restart view. |
+| Test | Result | Kafka messages after it |
+|---|---|---:|
+| 1. End-to-end | PASS | 15 |
+| 2. Filter | PASS | 17 |
+| 3. Source | PASS | 116 |
+| 4. Kafka | PASS | 15, 116 and 142 checked |
+| 5. Back-pressure | PASS | 142 |
+| 6. Restart | PASS | 157 |
 
+## 1. End-to-end test
+
+- **Did:** sent the saved 20-record response through the whole pipeline.
+- **Expected:** 15 kept (7 `add-book`, 8 `edit-book`) and 5 dropped.
+- **Got:** NiFi kept 15 and dropped 5, Kafka held 15, Spark counted 15 with the
+  same split. The percentages in each window add up to 100.
+- **Proof:** [canvas](screenshots/01-full-canvas.png),
+  [counters](screenshots/05-end-to-end-counters.png),
+  [Spark output, batch 0](logs/spark-complete-before-restart.txt)
+
+## 2. Filter test
+
+- **Did:** sent `filter_test.json`: one `edit-book`, one `add-book`, one
+  `add-cover` and one record with no kind.
+- **Expected:** 2 kept, 2 dropped.
+- **Got:** 2 kept, 2 dropped, 2 new Kafka messages.
+- **Also checked:** sending the same 20 records again gave 20 duplicates and no
+  new Kafka messages.
+- **Proof:** [filter log](logs/filter-test.txt),
+  [duplicate log](logs/duplicate-check.txt),
+  [canvas](screenshots/04-filter-test-canvas.png),
+  [rules](screenshots/07-config-routeonattribute.png)
+
+## 3. Source test
+
+- **Did:** started `InvokeHTTP` with `SplitJson` stopped, so the response stayed
+  in the queue. Then let it poll once more.
+- **Expected:** data in the first queue, and provenance events for each poll.
+- **Got:** 1 FlowFile in the queue, and 2 `RECEIVE` events 60 seconds apart.
+- **Proof:** [queue](screenshots/03-source-test-queue.png),
+  [provenance](screenshots/03-source-test-provenance.png),
+  [log](logs/source-test.txt)
+
+## 4. Kafka test
+
+- **Did:** compared what NiFi sent with what the topic holds.
+- **Expected:** the same number, one JSON record per message, only three fields.
+- **Got:** the `Messages Sent` counter matched the topic offset each time: 15,
+  116 and 142. The console consumer printed 15 records with only `id`, `kind`
+  and `timestamp`.
+- **Proof:** [topic command and consumer output](logs/kafka-consumer-20-records.txt),
+  [publisher settings](screenshots/07-config-publishkafka.png). Earlier
+  screenshots from Codespaces are in [`Kafka_evidence/`](Kafka_evidence/).
+
+## 5. Back-pressure test
+
+- **Did:** limited every queue to 5, stopped `PublishKafka`, then ran one live
+  poll of 100 records.
+- **Expected:** queues fill from the publisher backwards, and processors with a
+  full queue after them stop working.
+- **Got:** seven queues reached their limit and turned red. Nothing was lost: after
+  `PublishKafka` started again, every queue emptied and 26 messages reached Kafka.
+- **Why one queue shows 58:** the limit is checked before a processor runs, not
+  while it runs. `SplitJson` turns one file into 100 in a single run, so it goes
+  over the limit once and then has to wait.
+- **Proof:** [full](screenshots/06-back-pressure-full.png),
+  [drained](screenshots/06-back-pressure-drained.png),
+  [log](logs/back-pressure-test.txt)
+
+## 6. Restart test
+
+- **Did:** stopped Spark, restarted NiFi, sent the same 20 records again, then
+  started Spark with the same checkpoint folder.
+- **Got (NiFi):** the processors that had been running came back by themselves.
+  The 15 kept records were published a second time (142 to 157).
+- **Got (Spark):** it continued from batch 5 instead of batch 0. Its total went
+  from 142 to 157, so it read the 15 new messages and no old ones.
+- **Why there are duplicates:** `DetectDuplicate` keeps its ids in memory, so a
+  NiFi restart forgets them. To Kafka and Spark the 15 records are new messages.
+  The checkpoint stops Spark from re-reading messages; it can't tell that two
+  different messages describe the same change.
+- **Proof:** [NiFi log](logs/restart-test.txt),
+  [NiFi after restart](screenshots/09-restart-nifi-resumed.png),
+  [Spark before](logs/spark-complete-before-restart.txt),
+  [Spark after](logs/spark-complete-after-restart.txt)
+
+## Other evidence
+
+- Controller services: [screenshot](screenshots/08-controller-services.png)
+- Spark in `append` mode, each closed window printed once:
+  [log](logs/spark-append.txt)
+- Spark tests that need no Kafka: [output](../spark/tests/offline-test-output.txt)
+- Flow that saves a fallback file: [screenshot](screenshots/02-save-fallback-group.png)

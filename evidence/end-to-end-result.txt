@@ -1,8 +1,0 @@
-End-to-end test: PASS
-Input records: 20
-Expected selected book changes: 15
-Expected unmatched kinds: 5
-Expected duplicate IDs in clean cache: 0
-Observed fixture messages in Kafka: 15
-Observed route output / PublishKafka input delta: 15
-All test fixtures contain only id, kind, timestamp.

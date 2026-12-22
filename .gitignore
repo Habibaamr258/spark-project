@@ -4,3 +4,6 @@ nifi-data/output/*
 *.log
 
 __pycache__/
+
+# Spark checkpoints
+checkpoints/

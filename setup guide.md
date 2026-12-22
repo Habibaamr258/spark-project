@@ -28,17 +28,17 @@ Open Library Recent Changes API
 
 | Component | Version / Configuration | Notes |
 |---|---|---|
-| Apache NiFi | 1.28.1 | Runs in Docker |
+| Apache NiFi | 1.28.1 | Runs in Docker, on JDK 21 (see `nifi/Dockerfile`) |
 | Apache Kafka | 4.1.1 | Single broker, KRaft mode, runs in Docker |
 | Docker Desktop / Compose | Recent version | Windows requires WSL2 and hardware virtualization |
 | Java | JDK 21 | Required by the project; Spark needs a compatible local Java runtime |
-| Apache Spark | Project configuration | Select a version compatible with the Kafka connector |
+| Apache Spark | 3.5.9 (Scala 2.12) | Tested in WSL2. 4.0.5 (Scala 2.13) also works |
 | Spark Kafka Connector | Matching package | Must match the Spark and Scala versions |
 
-Example Kafka connector package (change it to match the installed Spark and Scala versions):
+Kafka connector for Spark 3.5.9 (change it to match the installed Spark and Scala versions):
 
 ```text
-org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1
+org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.9
 ```
 
 NiFi and Kafka use Java inside their Docker containers. The local JDK is mainly needed for Spark if Spark runs on the host machine.
@@ -80,7 +80,7 @@ CONTACT_EMAIL=<your-contact-email>
 ```
 
 - Use a NiFi password with at least 12 characters.
-- Set a valid contact email for the API User-Agent configuration.
+- Set a real contact email. Docker passes it to NiFi, and `InvokeHTTP` sends it in the User-Agent. After changing it, run `docker compose up -d` again.
 - Never commit or upload `.env` to GitHub.
 - Commit `.env.example` only; it must not contain real credentials.
 
@@ -95,8 +95,10 @@ docker volume create openlibrary-nifi-conf-data
 ## 2.4 Start NiFi and Kafka
 
 ```bash
-docker compose up -d
+docker compose up -d --build --wait
 ```
+
+The first run builds the NiFi image with JDK 21.
 
 Check container status:
 
@@ -195,7 +197,7 @@ There are two supported ways to load the flow.
 
 The script can upload the flow and enable the Controller Services.
 
-Before running it, update `USER` and `PWD` at the beginning of `setup_flow.py` so they match the `.env` credentials.
+It reads the NiFi login from `.env`.
 
 ```bash
 python3 setup_flow.py
@@ -203,7 +205,7 @@ python3 setup_flow.py
 
 **Important:** Running `python3 setup_flow.py` without the `start` argument rebuilds the flow. It may remove and recreate the existing flow, so use it for initial setup only unless a rebuild is intended.
 
-To start the processors configured by the script:
+To start everything except the live source (this also sends the 20-record fallback file once):
 
 ```bash
 python3 setup_flow.py start
@@ -374,6 +376,7 @@ This expected offset applies only to a clean test. Live polling and repeated run
 - Do not run `InvokeHTTP` during a test that expects exactly 15 records; it fetches live data every 60 seconds.
 - The Kafka topic must start empty for the clean `0:15` test.
 - The fallback is read when its NiFi Output Port is running.
+- Each stop and start of `GetFile` sends the file once more.
 - `DetectDuplicate` uses an in-memory cache. Restarting NiFi clears that cache.
 - If the same fallback is processed again while its IDs remain in the one-hour cache, the second run may publish zero records.
 - Do not keep a Kafka consumer running while deleting and recreating the topic.
@@ -499,6 +502,22 @@ Kafka topics retain messages from earlier runs. For the project's single-broker 
 
 ---
 
+## Run Spark
+
+From the project folder, in WSL2 or Linux:
+
+```bash
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 spark-submit \
+  --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.9 \
+  spark/openlibrary_stream.py --output-mode complete \
+  --checkpoint file://$HOME/ol-checkpoint
+```
+
+If you recreate Kafka, delete the checkpoint first (`rm -rf ~/ol-checkpoint`).
+Options and design choices: [`spark/README.md`](spark/README.md).
+
+---
+
 # 10. Common Issues
 
 | Problem | Possible solution |
@@ -512,6 +531,9 @@ Kafka topics retain messages from earlier runs. For the project's single-broker 
 | Kafka has more than 15 messages after the test | Live `InvokeHTTP` may have been running, or the fallback may have been processed more than once |
 | The second fallback run publishes zero messages | The in-memory `DetectDuplicate` cache may still contain those IDs |
 | Spark cannot connect to Kafka | Check whether Spark should use `localhost:9092` or `kafka:29092` based on where Spark runs |
+| Spark stops with "offset was changed" | Kafka was recreated but the checkpoint is old. Delete the checkpoint folder |
+| Spark prints nothing for the fallback file | Use `--output-mode complete`. In `append` mode a window is printed only after newer data closes it |
+| NiFi refuses to change a queue threshold | Stop the processor after that queue first |
 | Spark cannot load the Kafka source | Check the Spark, Scala, and Kafka connector versions for compatibility |
 
 ---
@@ -575,6 +597,8 @@ Kafka topics retain messages from earlier runs. For the project's single-broker 
 - [ ] Clean fallback test evidence: 20 input, 15 kept/published, 5 dropped.
 - [ ] Back-pressure screenshot before and after restarting PublishKafka.
 - [ ] Spark Structured Streaming output screenshot.
+
+Results: [`evidence/test-results.md`](evidence/test-results.md)
 
 ---
 

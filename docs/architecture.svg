@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker></defs>
+<style>.t{font-size:18px;font-weight:600;fill:#0f172a}.s{font-size:13.5px;fill:#334155}.h{font-size:14px;font-weight:600}.b{fill:#fff;stroke:#94a3b8;stroke-width:1.5}.l{stroke:#334155;stroke-width:2;fill:none;marker-end:url(#a)}.m{text-anchor:middle}</style>
+<rect width="1200" height="560" fill="#fff"/>
+<text x="30" y="40" font-size="24" font-weight="700" fill="#0f172a">Open Library Edits: real-time pipeline</text>
+<rect x="30" y="150" width="150" height="90" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text class="t m" x="105" y="185">Open Library</text><text class="s m" x="105" y="207">recentchanges.json</text><text class="s m" x="105" y="226">latest 100 changes</text>
+<rect x="30" y="300" width="150" height="90" rx="8" fill="#f8fafc" stroke="#d97706" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text class="t m" x="105" y="335">Saved file</text><text class="s m" x="105" y="357">fallback, 20 records</text><text class="s m" x="105" y="376">used without internet</text>
+<rect x="225" y="75" width="465" height="400" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+<text class="h" x="245" y="102" fill="#1d4ed8">Apache NiFi 1.28.1 (Docker, JDK 21)</text>
+<g><rect class="b" x="245" y="165" width="125" height="60" rx="6"/><text class="h m" x="307" y="191">InvokeHTTP</text><text class="s m" x="307" y="211">every 60 s</text>
+<rect class="b" x="245" y="315" width="125" height="60" rx="6"/><text class="h m" x="307" y="341">GetFile</text><text class="s m" x="307" y="361">run by hand</text>
+<rect class="b" x="400" y="120" width="125" height="60" rx="6"/><text class="h m" x="462" y="146">SplitJson</text><text class="s m" x="462" y="166">one per change</text>
+<rect class="b" x="545" y="120" width="130" height="60" rx="6"/><text class="h m" x="610" y="146">EvaluateJsonPath</text><text class="s m" x="610" y="166">id, kind, timestamp</text>
+<rect class="b" x="545" y="220" width="130" height="60" rx="6"/><text class="h m" x="610" y="246">DetectDuplicate</text><text class="s m" x="610" y="266">ids from last hour</text>
+<rect class="b" x="400" y="220" width="125" height="60" rx="6"/><text class="h m" x="462" y="246">RouteOnAttribute</text><text class="s m" x="462" y="266">keep or drop</text>
+<rect class="b" x="400" y="325" width="125" height="60" rx="6"/><text class="h m" x="462" y="351">AttributesToJSON</text><text class="s m" x="462" y="371">3-field record</text>
+<rect class="b" x="545" y="325" width="130" height="60" rx="6"/><text class="h m" x="610" y="351">PublishKafka_2_6</text><text class="s m" x="610" y="371">1 JSON per message</text></g>
+<text class="s" x="245" y="430">Keep: add-book, edit-book</text><text class="s" x="245" y="452">Drop: new-account (privacy), covers, lists, all other kinds</text>
+<path class="l" d="M180 195H243"/><path class="l" d="M180 345H243"/>
+<path class="l" d="M370 195H385V150H398"/><path class="l" d="M370 345H385V150H398"/>
+<path class="l" d="M525 150H543"/><path class="l" d="M610 180V218"/><path class="l" d="M545 250H527"/><path class="l" d="M462 280V323"/><path class="l" d="M525 355H543"/>
+<rect x="740" y="300" width="170" height="110" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+<text class="t m" x="825" y="332">Apache Kafka 4.1.1</text><text class="s m" x="825" y="356">openlibrary-changes</text><text class="s m" x="825" y="376">1 broker, 1 partition</text><text class="s m" x="825" y="396">(Docker)</text>
+<path class="l" d="M675 355H738"/>
+<rect x="960" y="75" width="210" height="335" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+<text class="h m" x="1065" y="102" fill="#c2410c">Spark Structured Streaming</text><text class="s m" x="1065" y="122">local[*], JDK 21</text>
+<g><rect class="b" x="980" y="325" width="170" height="60" rx="6"/><text class="h m" x="1065" y="351">Read and parse</text><text class="s m" x="1065" y="371">explicit schema</text>
+<rect class="b" x="980" y="235" width="170" height="60" rx="6"/><text class="h m" x="1065" y="261">Count per kind</text><text class="s m" x="1065" y="281">1 min window, watermark</text>
+<rect class="b" x="980" y="145" width="170" height="60" rx="6"/><text class="h m" x="1065" y="171">Share in percent</text><text class="s m" x="1065" y="191">foreachBatch</text></g>
+<path class="l" d="M910 355H978"/><path class="l" d="M1065 325V297"/><path class="l" d="M1065 235V207"/>
+<rect x="740" y="130" width="170" height="90" rx="8" fill="#1e293b"/><text x="825" y="168" text-anchor="middle" font-size="18" font-weight="600" fill="#fff">Console</text><text x="825" y="192" text-anchor="middle" font-size="13.5" fill="#e2e8f0">window, kind, count, %</text>
+<path class="l" d="M980 175H912"/>
+<text class="s" x="30" y="515">Only id, kind and timestamp leave NiFi. Author and IP are never extracted.</text>
+<text class="s" x="30" y="538">Spark keeps its Kafka offsets and window counts in a checkpoint folder, so it resumes after a restart.</text>
+</svg>

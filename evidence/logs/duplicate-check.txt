@@ -1,0 +1,3 @@
+Duplicate check: the same 20 records sent again while the cache still holds their ids
+Counter changes: {'Duplicates Detected': 20}
+New Kafka messages: 0

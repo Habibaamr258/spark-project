@@ -28,7 +28,8 @@ services:
     restart: unless-stopped
 
   nifi:
-    image: apache/nifi:1.28.1
+    build: ./nifi
+    image: openlibrary-nifi:1.28.1-jdk21
     container_name: openlibrary-nifi
     depends_on:
       kafka:
@@ -38,6 +39,8 @@ services:
     environment:
       SINGLE_USER_CREDENTIALS_USERNAME: ${NIFI_USERNAME:-student}
       SINGLE_USER_CREDENTIALS_PASSWORD: ${NIFI_PASSWORD:?Copy .env.example to .env and set a password of at least 12 characters}
+      # InvokeHTTP reads this through ${CONTACT_EMAIL} in its User-Agent.
+      CONTACT_EMAIL: ${CONTACT_EMAIL:?Set CONTACT_EMAIL in .env (Open Library asks for a contact address)}
       NIFI_WEB_HTTPS_PORT: 8443
       NIFI_WEB_PROXY_HOST: ${CODESPACE_NAME:-local}-8443.app.github.dev,localhost:8443
     volumes:

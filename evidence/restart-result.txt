@@ -1,7 +1,0 @@
-Restart test: PASS
-Command: docker compose restart nifi
-Observed after restart: InvokeHTTP run status was RUNNING.
-SplitJson emitted 100 FlowFiles.
-RouteOnAttribute passed 91 records.
-The duplicate cache is in memory; no repeat was asserted from this restart.
-Counts only; no source content or personal/network attributes recorded.

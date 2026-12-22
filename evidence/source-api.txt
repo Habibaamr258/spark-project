@@ -1,8 +1,0 @@
-Source test: PASS
-InvokeHTTP run status: Running
-InvokeHTTP response FlowFiles: 2
-SplitJson FlowFiles emitted: 200
-Provenance query completed: True
-Provenance entries for InvokeHTTP: 8
-Provenance event type(s): RECEIVE
-Source URL returned HTTP 200 from inside the NiFi container; safe kind counts only were printed.

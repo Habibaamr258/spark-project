@@ -1,0 +1,14 @@
+Restart test: Spark stopped, then "docker compose restart nifi"
+Processors after the restart (nothing started by hand):
+  RUNNING  EvaluateJsonPath - Safe fields only
+  STOPPED  InvokeHTTP - Poll Open Library
+  RUNNING  SplitJson - One change per FlowFile
+  RUNNING  Count - kept
+  RUNNING  Count - dropped
+  RUNNING  PublishKafka_2_6 - Send to Kafka
+  RUNNING  AttributesToJSON
+  RUNNING  RouteOnAttribute
+  RUNNING  DetectDuplicate - Recent ID check
+Kafka offset before: 142
+Same 20-record file replayed after the restart. New Kafka messages: 15
+Kafka offset after: 157

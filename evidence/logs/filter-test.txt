@@ -1,0 +1,3 @@
+Filter test: filter_test.json (edit-book, add-book, add-cover, record without kind)
+Counter changes: {'Non-Duplicate Files Processed': 4, 'Messages Sent': 2, 'dropped': 2, 'kept': 2}
+New Kafka messages: 2

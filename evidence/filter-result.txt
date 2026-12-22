@@ -1,7 +1,0 @@
-Filter test: PASS
-Input fixture: 4 records (edit-book, add-book, add-cover, and missing kind)
-Expected: 2 selected, 1 unmatched, 1 missing-kind, 0 duplicate.
-Observed Kafka marker messages: 2
-Observed selected marker messages: 2
-Observed unwanted marker messages: 0
-The unmatched and missing-kind test IDs did not appear in Kafka.
