@@ -56,33 +56,14 @@ git clone <repository-url>
 cd <project-folder>
 ```
 
-## 2.2 Configure environment variables
+## 2.2 NiFi login
 
-Create `.env` from `.env.example`.
+No `.env` file is needed. The login is fixed in two places, which must match:
 
-**Linux / macOS / Git Bash:**
+- `docker-compose.yml`: `SINGLE_USER_CREDENTIALS_USERNAME` and `SINGLE_USER_CREDENTIALS_PASSWORD`
+- `setup_flow.py`: `USER` and `PWD`
 
-```bash
-cp .env.example .env
-```
-
-**Windows PowerShell:**
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Edit `.env` and set:
-
-```text
-NIFI_PASSWORD=<your-password-at-least-12-characters>
-CONTACT_EMAIL=<your-contact-email>
-```
-
-- Use a NiFi password with at least 12 characters.
-- Set a valid contact email for the API User-Agent configuration.
-- Never commit or upload `.env` to GitHub.
-- Commit `.env.example` only; it must not contain real credentials.
+The password must have at least 12 characters. It is public in this repository, so don't use it anywhere else.
 
 ## 2.3 Create the NiFi configuration volume
 
@@ -163,7 +144,7 @@ https://localhost:8443/nifi
 
 - Accept the browser certificate warning for the local development environment.
 - Username: `student`
-- Password: the value of `NIFI_PASSWORD` in `.env`.
+- Password: the value of `SINGLE_USER_CREDENTIALS_PASSWORD` in `docker-compose.yml`.
 
 For GitHub Codespaces:
 - Open the **Ports** tab.
@@ -195,7 +176,7 @@ There are two supported ways to load the flow.
 
 The script can upload the flow and enable the Controller Services.
 
-Before running it, update `USER` and `PWD` at the beginning of `setup_flow.py` so they match the `.env` credentials.
+It uses the fixed login at the beginning of `setup_flow.py`, which matches `docker-compose.yml`.
 
 ```bash
 python3 setup_flow.py
@@ -503,7 +484,7 @@ Kafka topics retain messages from earlier runs. For the project's single-broker 
 
 | Problem | Possible solution |
 |---|---|
-| `docker compose up` reports a missing or invalid `NIFI_PASSWORD` | Confirm `.env` exists and the password is at least 12 characters |
+| `setup_flow.py` reports `ERROR 400 /access/token` | The login in `setup_flow.py` and `docker-compose.yml` must match. Run `docker compose up -d` after changing it |
 | Docker reports `Virtual Machine Platform is not enabled` | Enable the required Windows features, check virtualization, and restart Windows |
 | NiFi UI is unavailable immediately after startup | Wait for NiFi to become healthy; startup may take 3–5 minutes |
 | NiFi repeatedly asks for login or reports communication errors | Use one browser tab and the same NiFi URL; keep the Codespace active if applicable |
@@ -521,7 +502,7 @@ Kafka topics retain messages from earlier runs. For the project's single-broker 
 - Do not extract, display, store, or publish `author`, `IP`, or usernames.
 - The outgoing Kafka message should contain only `id`, `kind`, and `timestamp`.
 - Do not capture screenshots of raw `InvokeHTTP` content or raw Data Provenance because they may contain personal data.
-- Never upload `.env`, passwords, or access tokens to GitHub.
+- Never upload personal passwords or access tokens to GitHub. Only the fixed local NiFi login is kept here.
 - Configure the API User-Agent with a contact email.
 - Keep API polling at the configured 60-second interval.
 

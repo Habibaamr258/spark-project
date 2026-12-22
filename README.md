@@ -62,7 +62,7 @@ Each published message contains:
 ## Getting Started
 
 1. Clone the repository.
-2. Configure the required environment variables using `.env.example`.
+2. No `.env` is needed: the NiFi login is fixed in `docker-compose.yml` and `setup_flow.py`.
 3. Start the services using Docker Compose.
 4. Configure and run the NiFi flow.
 5. Run the Spark Structured Streaming application.
@@ -78,7 +78,6 @@ spark-project/
 ├── nifi-conf-export/
 ├── nifi-data/
 ├── docker-compose.yml
-├── .env.example
 ├── commands.md
 ├── setup guide.md
 └── README.md

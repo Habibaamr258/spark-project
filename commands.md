@@ -3,9 +3,6 @@
 In a PowerShell terminal:
 
 ```powershell
-Copy-Item .env.example .env
-# Edit .env: set CONTACT_EMAIL and NIFI_PASSWORD (at least 12 characters).
-
 # Save a real response for fallback tests, but persist only the approved fields.
 $ua = "StudentProject-NiFi/1.0 (contact: your-email@example.edu)"
 $clean = @(& curl.exe -fsSL -A $ua "https://openlibrary.org/recentchanges.json?limit=100" |
@@ -25,7 +22,7 @@ example contact address in `$ua` with your own contact address before running
 the command.
 
 Wait until Kafka and NiFi report `healthy`. Open `https://localhost:8443/nifi`
-and sign in using `.env`. Accept the self-signed certificate warning.
+and sign in with the login in `docker-compose.yml`. Accept the self-signed certificate warning.
 
 Create the topic (one partition and one replica):
 
