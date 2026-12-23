@@ -294,6 +294,12 @@ The following types are excluded:
 - `add-cover`
 - Other unsupported change types
 
+Why we chose this rule:
+
+- `add-book` and `edit-book` are kept because they show whether the catalogue is growing or being corrected.
+- `new-account` is dropped for privacy: it is about a person, not a book.
+- `add-cover` and merges are dropped because they are too rare to compare minute by minute.
+
 Do not include `author`, `IP`, or user-identifying fields in the published Kafka messages.
 
 ## PySpark JSON Schema
