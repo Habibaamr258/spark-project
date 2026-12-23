@@ -1,0 +1,115 @@
+PASS  fixture: 20 records in, 15 kept by the NiFi filter
+26/12/23 02:31:25 INFO SparkContext: Running Spark version 3.5.9
+26/12/23 02:31:25 INFO SparkContext: OS info Linux, 6.6.114.1-microsoft-standard-WSL2, amd64
+26/12/23 02:31:25 INFO SparkContext: Java version 21.0.13.1
+26/12/23 02:31:25 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/12/23 02:31:25 INFO ResourceUtils: ==============================================================
+26/12/23 02:31:25 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/12/23 02:31:25 INFO ResourceUtils: ==============================================================
+26/12/23 02:31:25 INFO SparkContext: Submitted application: OpenLibraryEditsTest
+26/12/23 02:31:25 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/12/23 02:31:25 INFO ResourceProfile: Limiting resource is cpu
+26/12/23 02:31:25 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/12/23 02:31:25 INFO SecurityManager: Changing view acls to: yosef
+26/12/23 02:31:25 INFO SecurityManager: Changing modify acls to: yosef
+26/12/23 02:31:25 INFO SecurityManager: Changing view acls groups to: 
+26/12/23 02:31:25 INFO SecurityManager: Changing modify acls groups to: 
+26/12/23 02:31:25 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: yosef; groups with view permissions: EMPTY; users with modify permissions: yosef; groups with modify permissions: EMPTY
+26/12/23 02:31:25 INFO Utils: Successfully started service 'sparkDriver' on port 45627.
+26/12/23 02:31:25 INFO SparkEnv: Registering MapOutputTracker
+26/12/23 02:31:25 INFO SparkEnv: Registering BlockManagerMaster
+26/12/23 02:31:25 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/12/23 02:31:25 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/12/23 02:31:25 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/12/23 02:31:25 INFO DiskBlockManager: Created local directory at /tmp/blockmgr-3f74c848-2564-4875-95a3-50ae0553a73f
+26/12/23 02:31:25 INFO MemoryStore: MemoryStore started with capacity 434.4 MiB
+26/12/23 02:31:26 INFO SparkEnv: Registering OutputCommitCoordinator
+26/12/23 02:31:26 INFO JettyUtils: Start Jetty 127.0.0.1:4040 for SparkUI
+26/12/23 02:31:26 INFO Utils: Successfully started service 'SparkUI' on port 4040.
+26/12/23 02:31:26 INFO Executor: Starting executor ID driver on host localhost
+26/12/23 02:31:26 INFO Executor: OS info Linux, 6.6.114.1-microsoft-standard-WSL2, amd64
+26/12/23 02:31:26 INFO Executor: Java version 21.0.13.1
+26/12/23 02:31:26 INFO Executor: Starting executor with user classpath (userClassPathFirst = false): ''
+26/12/23 02:31:26 INFO Executor: Created or updated repl class loader org.apache.spark.util.MutableURLClassLoader@3682b5ee for default.
+26/12/23 02:31:26 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 37057.
+26/12/23 02:31:26 INFO NettyBlockTransferService: Server created on localhost:37057
+26/12/23 02:31:26 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/12/23 02:31:26 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, localhost, 37057, None)
+26/12/23 02:31:26 INFO BlockManagerMasterEndpoint: Registering block manager localhost:37057 with 434.4 MiB RAM, BlockManagerId(driver, localhost, 37057, None)
+26/12/23 02:31:26 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, localhost, 37057, None)
+26/12/23 02:31:26 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, localhost, 37057, None)
+
+===== Batch 0 =====
+                    new    filtered  duplicates        late     counted
+This batch           19           4           0           0          15
+Total                19           4           0           0          15
++-------------------+-------------------+---------+-----+------------+-------+
+|window_start       |window_end         |kind     |count|window_total|percent|
++-------------------+-------------------+---------+-----+------------+-------+
+|2026-12-09 17:03:00|2026-12-09 17:04:00|edit-book|8    |14          |57.14  |
+|2026-12-09 17:03:00|2026-12-09 17:04:00|add-book |6    |14          |42.86  |
+|2026-12-09 17:04:00|2026-12-09 17:05:00|add-book |1    |1           |100.0  |
++-------------------+-------------------+---------+-----+------------+-------+
+
+
+PASS  end-to-end: Spark counted 15 of the 15 kept records
+PASS  numbers: {'new': 19, 'filtered': 4, 'duplicates': 0, 'late': 0, 'counted': 15}
+PASS  per kind: {'edit-book': 8, 'add-book': 7}
+PASS  window 2026-12-09 19:03:00: shares add up to 100.00%
+PASS  window 2026-12-09 19:04:00: shares add up to 100.00%
+
+===== Batch 1 =====
+                    new    filtered  duplicates        late     counted
+This batch            6           0           4           0           2
+Total                25           4           4           0          17
++-------------------+-------------------+---------+-----+------------+-------+
+|window_start       |window_end         |kind     |count|window_total|percent|
++-------------------+-------------------+---------+-----+------------+-------+
+|2026-12-09 17:03:00|2026-12-09 17:04:00|edit-book|8    |14          |57.14  |
+|2026-12-09 17:03:00|2026-12-09 17:04:00|add-book |6    |14          |42.86  |
+|2026-12-09 17:04:00|2026-12-09 17:05:00|add-book |2    |3           |66.67  |
+|2026-12-09 17:04:00|2026-12-09 17:05:00|edit-book|1    |3           |33.33  |
++-------------------+-------------------+---------+-----+------------+-------+
+
+
+PASS  restart: total is 17 (15 + 2 new), nothing counted twice
+PASS  numbers after restart: {'new': 6, 'filtered': 0, 'duplicates': 4, 'late': 0, 'counted': 2}
+PASS  totals after restart: {'new': 25, 'filtered': 4, 'duplicates': 4, 'late': 0, 'counted': 17}
+
+===== Batch 0 =====
+                    new    filtered  duplicates        late     counted
+This batch           15           0           0           0          15
+Total                15           0           0           0          15
+No window to print yet: in append mode a window is printed once it closes.
+PASS  append: nothing printed while the windows are still open
+
+===== Batch 2 =====
+                    new    filtered  duplicates        late     counted
+This batch            1           0           0           0           1
+Total                16           0           0           0          16
+No window to print yet: in append mode a window is printed once it closes.
+
+===== Batch 3 =====
+                    new    filtered  duplicates        late     counted
+This batch            0           0           0           0           0
+Total                16           0           0           0          16
++-------------------+-------------------+---------+-----+------------+-------+
+|window_start       |window_end         |kind     |count|window_total|percent|
++-------------------+-------------------+---------+-----+------------+-------+
+|2026-12-09 17:03:00|2026-12-09 17:04:00|edit-book|8    |14          |57.14  |
+|2026-12-09 17:03:00|2026-12-09 17:04:00|add-book |6    |14          |42.86  |
+|2026-12-09 17:04:00|2026-12-09 17:05:00|add-book |1    |1           |100.0  |
++-------------------+-------------------+---------+-----+------------+-------+
+
+
+PASS  append: closed windows printed once (15 records), 17:10 window still open
+
+===== Batch 4 =====
+                    new    filtered  duplicates        late     counted
+This batch            1           0           0           1           0
+Total                17           0           0           1          16
+No window to print yet: in append mode a window is printed once it closes.
+PASS  append: a late edit is dropped and shown as late: {'new': 17, 'filtered': 0, 'duplicates': 0, 'late': 1, 'counted': 16}
+
+All tests passed.
+# exit code 0

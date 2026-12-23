@@ -1,0 +1,57 @@
+# 2026-12-23 00:26:07 UTC
+# spark-submit --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.9 spark/openlibrary_stream.py --topic spark-test-late-append-1797985558 --output-mode append --trigger '5 seconds' --checkpoint /tmp/ol-ev-1797985558-append
+Reading 'spark-test-late-append-1797985558' from localhost:9092; 1 minute windows, 2 minutes watermark, append mode. Ctrl+C to stop.
+
+===== Batch 0 =====
+                    new    filtered  duplicates        late     counted
+This batch           15           0           0           0          15
+Total                15           0           0           0          15
+No window to print yet: in append mode a window is printed once it closes.
+
+# >>> 00:27:21 sent to Kafka: {"id":"900000003","kind":"edit-book","timestamp":"2026-12-09T17:10:05"}   (newer edit, moves the watermark past the old windows)
+
+===== Batch 2 =====
+                    new    filtered  duplicates        late     counted
+This batch            1           0           0           0           1
+Total                16           0           0           0          16
+No window to print yet: in append mode a window is printed once it closes.
+
+===== Batch 3 =====
+                    new    filtered  duplicates        late     counted
+This batch            0           0           0           0           0
+Total                16           0           0           0          16
++-------------------+-------------------+---------+-----+------------+-------+
+|window_start       |window_end         |kind     |count|window_total|percent|
++-------------------+-------------------+---------+-----+------------+-------+
+|2026-12-09 17:03:00|2026-12-09 17:04:00|edit-book|8    |14          |57.14  |
+|2026-12-09 17:03:00|2026-12-09 17:04:00|add-book |6    |14          |42.86  |
+|2026-12-09 17:04:00|2026-12-09 17:05:00|add-book |1    |1           |100.0  |
++-------------------+-------------------+---------+-----+------------+-------+
+
+# >>> 00:27:54 sent to Kafka: {"id":"900000004","kind":"edit-book","timestamp":"2026-12-09T17:03:30"}   (LATE edit for the 17:03 window)
+
+===== Batch 4 =====
+                    new    filtered  duplicates        late     counted
+This batch            1           0           0           1           0
+Total                17           0           0           1          16
+No window to print yet: in append mode a window is printed once it closes.
+
+# >>> 00:28:06 sent to Kafka: {"id":"900000005","kind":"edit-book","timestamp":"2026-12-09T17:20:05"}   (newer edit, closes the 17:10 window)
+
+===== Batch 5 =====
+                    new    filtered  duplicates        late     counted
+This batch            1           0           0           0           1
+Total                18           0           0           1          17
+No window to print yet: in append mode a window is printed once it closes.
+
+===== Batch 6 =====
+                    new    filtered  duplicates        late     counted
+This batch            0           0           0           0           0
+Total                18           0           0           1          17
++-------------------+-------------------+---------+-----+------------+-------+
+|window_start       |window_end         |kind     |count|window_total|percent|
++-------------------+-------------------+---------+-----+------------+-------+
+|2026-12-09 17:10:00|2026-12-09 17:11:00|edit-book|1    |1           |100.0  |
++-------------------+-------------------+---------+-----+------------+-------+
+
+# stopped with Ctrl+C

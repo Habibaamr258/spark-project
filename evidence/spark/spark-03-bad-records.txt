@@ -1,0 +1,25 @@
+# Sent to Kafka: the 15 good records, plus these 7 that must be skipped:
+#   not json
+#   {"kind":"add-book","timestamp":"2026-12-09T17:03:40"}
+#   {"id":"bad-1","timestamp":"2026-12-09T17:03:40"}
+#   {"id":"bad-2","kind":"add-book"}
+#   {"id":"bad-3","kind":"add-book","timestamp":"yesterday"}
+#   {"id":"bad-4","kind":"bad-book","timestamp":"2026-12-09T17:03:40"}
+#   {"id":"bad-5","kind":"new-account","timestamp":"2026-12-09T17:03:40"}
+# 2026-12-23 00:29:18 UTC
+# spark-submit --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.9 spark/openlibrary_stream.py --topic spark-test-bad-1797985558 --output-mode complete --trigger '5 seconds' --checkpoint /tmp/ol-ev-1797985558-b
+Reading 'spark-test-bad-1797985558' from localhost:9092; 1 minute windows, 2 minutes watermark, complete mode. Ctrl+C to stop.
+
+===== Batch 0 =====
+                    new    filtered  duplicates        late     counted
+This batch           22           7           0           0          15
+Total                22           7           0           0          15
++-------------------+-------------------+---------+-----+------------+-------+
+|window_start       |window_end         |kind     |count|window_total|percent|
++-------------------+-------------------+---------+-----+------------+-------+
+|2026-12-09 17:03:00|2026-12-09 17:04:00|edit-book|8    |14          |57.14  |
+|2026-12-09 17:03:00|2026-12-09 17:04:00|add-book |6    |14          |42.86  |
+|2026-12-09 17:04:00|2026-12-09 17:05:00|add-book |1    |1           |100.0  |
++-------------------+-------------------+---------+-----+------------+-------+
+
+# stopped with Ctrl+C

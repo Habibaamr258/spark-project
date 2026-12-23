@@ -1,0 +1,14 @@
+PASS  fixture: 20 records in, 15 kept by the NiFi filter
+PASS  end-to-end: Spark counted 15 of the 15 kept records
+PASS  numbers: {'new': 19, 'filtered': 4, 'duplicates': 0, 'late': 0, 'counted': 15}
+PASS  per kind: {'edit-book': 8, 'add-book': 7}
+PASS  window 2026-12-09 19:03:00: shares add up to 100.00%
+PASS  window 2026-12-09 19:04:00: shares add up to 100.00%
+PASS  restart: total is 17 (15 + 2 new), nothing counted twice
+PASS  numbers after restart: {'new': 6, 'filtered': 0, 'duplicates': 4, 'late': 0, 'counted': 2}
+PASS  totals after restart: {'new': 25, 'filtered': 4, 'duplicates': 4, 'late': 0, 'counted': 17}
+PASS  append: nothing printed while the windows are still open
+PASS  append: closed windows printed once (15 records), 17:10 window still open
+PASS  append: a late edit is dropped and shown as late: {'new': 17, 'filtered': 0, 'duplicates': 0, 'late': 1, 'counted': 16}
+All tests passed.
+# exit code 0

@@ -1,0 +1,9 @@
+{"id": "test-1797985923918-1", "kind": "edit-book", "timestamp": "2026-12-23T00:32:03.918155"}
+{"id": "test-1797985923918-2", "kind": "edit-book", "timestamp": "2026-12-23T00:32:03.918155"}
+{"id": "test-1797985923918-3", "kind": "edit-book", "timestamp": "2026-12-23T00:32:03.918155"}
+{"id":"ui-test-001","kind":"add-book","timestamp":"2026-12-23T00:32:29"}
+{"id":"ui-test-002","kind":"bad-book","timestamp":"2026-12-23T00:32:30"}
+not json
+{"id": "bad-no-kind", "timestamp": "2026-12-09T17:03:40"}
+{"id": "bad-no-time", "kind": "add-book"}
+{"id": "test-1797985964047-1", "kind": "add-book", "timestamp": "2026-12-23T00:22:44.047871"}

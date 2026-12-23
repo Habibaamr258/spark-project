@@ -18,9 +18,14 @@ The connector version must match the installed Spark version exactly
 """
 
 import argparse
+import contextlib
+import io
+import json
+import os
 
 from pyspark.sql import DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
+from pyspark.sql.streaming import StreamingQueryListener
 from pyspark.sql.types import StringType, StructField, StructType
 
 # Explicit schema: the only three fields NiFi lets through. No author or IP
@@ -30,6 +35,13 @@ EVENT_SCHEMA = StructType([
     StructField("kind", StringType(), True),
     StructField("timestamp", StringType(), True),
 ])
+
+# The same two kinds NiFi keeps. Checked again here because messages can also
+# reach the topic without going through NiFi (Kafka UI, a test script).
+KEPT_KINDS = ["add-book", "edit-book"]
+
+# The numbers printed above every batch's table.
+STATS = ["new", "filtered", "duplicates", "late", "counted"]
 
 
 def parse_args(argv=None):
@@ -41,7 +53,7 @@ def parse_args(argv=None):
                    help="Only used on the very first run; after that the checkpoint decides")
     p.add_argument("--window", default="1 minute", help="Tumbling event-time window length")
     p.add_argument("--watermark", default="2 minutes", help="How late an event may arrive and still be counted")
-    p.add_argument("--output-mode", default="append", choices=["append", "complete"],
+    p.add_argument("--output-mode", default="complete", choices=["append", "complete"],
                    help="append: each window printed once, when final. complete: all windows reprinted every batch")
     p.add_argument("--trigger", default="30 seconds", help="Micro-batch interval")
     p.add_argument("--checkpoint", default="checkpoints/openlibrary-changes",
@@ -74,16 +86,28 @@ def read_kafka(spark, args) -> DataFrame:
 
 
 def parse_events(raw: DataFrame) -> DataFrame:
-    """Kafka `value` bytes -> one row per change with an event-time column."""
-    return (
+    """Kafka `value` bytes -> one row per different change, with an event time.
+
+    observe() counts the rows passing each point while the batch runs, without
+    reading anything twice. BatchPrinter turns the counts into the batch header.
+    """
+    valid = (
         raw.select(F.col("value").cast("string").alias("json"))
+        .observe("pulled", F.count(F.lit(1)).alias("n"))
         .select(F.from_json("json", EVENT_SCHEMA).alias("e"))
         .select("e.id", "e.kind", "e.timestamp")
         .withColumn("event_time", F.to_timestamp("timestamp"))
-        # A record that isn't valid JSON, or has no kind or time, can't be
-        # placed in a window, so it is left out rather than crashing the job.
-        .filter(F.col("kind").isNotNull() & F.col("event_time").isNotNull())
+        # A record that isn't valid JSON, or has no id, kind or time, can't be
+        # counted correctly, so it is left out rather than crashing the job.
+        # isin() is also not true for a missing kind, so that is covered too.
+        .filter(F.col("id").isNotNull() & F.col("kind").isin(KEPT_KINDS) & F.col("event_time").isNotNull())
+        .observe("valid", F.count(F.lit(1)).alias("n"))
     )
+    # NiFi forgets the ids it has seen when it restarts, so it can publish an
+    # edit again much later. Spark keeps every id in its state (and so in the
+    # checkpoint) and counts each one once. This comes before the watermark on
+    # purpose: with one, late edits would be dropped here, even in complete mode.
+    return valid.dropDuplicates(["id"]).observe("unique", F.count(F.lit(1)).alias("n"))
 
 
 def windowed_counts(events: DataFrame, window: str, watermark: str) -> DataFrame:
@@ -119,19 +143,97 @@ def add_percentages(batch_df: DataFrame) -> DataFrame:
     )
 
 
-def print_batch(batch_df: DataFrame, batch_id: int) -> None:
-    if batch_df.isEmpty():
-        return
-    result = add_percentages(batch_df)
-    print(f"\n===== Batch {batch_id} =====")
-    result.show(n=1000, truncate=False)
+def batch_stats(progress) -> dict:
+    """What happened to the messages of one batch, from Spark's progress report."""
+    seen = {name: row["n"] for name, row in progress.observedMetrics.items()}
+    pulled, valid, unique = (seen.get(k, 0) for k in ("pulled", "valid", "unique"))
+    # Append mode drops an edit whose window is already closed. Spark reports
+    # this after its partial count, so several late edits of the same kind and
+    # window in one batch show as 1.
+    late = sum(op.numRowsDroppedByWatermark for op in progress.stateOperators)
+    return {"new": pulled, "filtered": pulled - valid, "duplicates": valid - unique,
+            "late": late, "counted": unique - late}
 
 
-def start_query(counts: DataFrame, args, sink=print_batch, trigger=None):
+class BatchPrinter(StreamingQueryListener):
+    """Prints each batch: its numbers, the totals so far, then the table.
+
+    Spark only knows a batch's numbers once it has finished, so save_table()
+    keeps the table and onQueryProgress(), called right after, prints it all.
+    The totals are kept in the checkpoint folder, so they continue after a
+    restart and start from zero with a new checkpoint, like the counts do.
+    """
+
+    def __init__(self, checkpoint: str):
+        self.totals_file = os.path.join(checkpoint, "batch-totals.json")
+        self.tables = {}
+        self.last_batch, self.totals = -1, dict.fromkeys(STATS, 0)
+        if os.path.exists(self.totals_file):
+            with open(self.totals_file) as f:
+                saved = json.load(f)
+            self.last_batch, self.totals = saved["last_batch"], saved["totals"]
+
+    def save_table(self, batch_df: DataFrame, batch_id: int) -> None:
+        # Cached so the stream runs once: reading it again would run the
+        # observe() counters again and make the numbers too high.
+        batch_df.persist()
+        try:
+            self.tables[batch_id] = self.table_text(batch_df) if batch_df.count() else ""
+        finally:
+            batch_df.unpersist()
+
+    def table_text(self, batch_df: DataFrame) -> str:
+        text = io.StringIO()
+        with contextlib.redirect_stdout(text):
+            add_percentages(batch_df).show(n=1000, truncate=False)
+        return text.getvalue()
+
+    def onQueryProgress(self, event) -> None:
+        batch_id = event.progress.batchId
+        table = self.tables.pop(batch_id, None)
+        if table is None:
+            return
+        stats = batch_stats(event.progress)
+        if batch_id > self.last_batch:  # a batch repeated after a crash is added once
+            self.last_batch = batch_id
+            self.totals = {k: self.totals[k] + stats[k] for k in STATS}
+            self.save_totals()
+        if table or stats["new"]:
+            self.print_batch(batch_id, stats, table)
+
+    def save_totals(self) -> None:
+        with open(self.totals_file + ".tmp", "w") as f:
+            json.dump({"last_batch": self.last_batch, "totals": self.totals}, f)
+        os.replace(self.totals_file + ".tmp", self.totals_file)
+
+    def print_batch(self, batch_id: int, stats: dict, table: str) -> None:
+        def line(name, cells):
+            return f"{name:<11}" + "".join(f"{c:>12}" for c in cells)
+        print("\n".join([
+            f"\n===== Batch {batch_id} =====",
+            line("", STATS),
+            line("This batch", stats.values()),
+            line("Total", self.totals.values()),
+            table or "No window to print yet: in append mode a window is printed once it closes.",
+        ]), flush=True)
+
+    # Spark requires these too.
+    def onQueryStarted(self, event) -> None:
+        pass
+
+    def onQueryIdle(self, event) -> None:
+        pass
+
+    def onQueryTerminated(self, event) -> None:
+        pass
+
+
+def start_query(counts: DataFrame, args, printer: BatchPrinter, trigger=None):
+    counts.sparkSession.streams.addListener(printer)
     writer = (
         counts.writeStream
         .outputMode(args.output_mode)
-        .foreachBatch(sink)
+        .foreachBatch(printer.save_table)
         .option("checkpointLocation", args.checkpoint)
     )
     if trigger is None:
@@ -148,7 +250,7 @@ def main(argv=None):
 
     events = parse_events(read_kafka(spark, args))
     counts = windowed_counts(events, args.window, args.watermark)
-    query = start_query(counts, args)
+    query = start_query(counts, args, BatchPrinter(args.checkpoint))
     print(f"Reading '{args.topic}' from {args.bootstrap_servers}; "
           f"{args.window} windows, {args.watermark} watermark, {args.output_mode} mode. Ctrl+C to stop.")
     query.awaitTermination()

@@ -51,9 +51,24 @@ python spark/tests/test_openlibrary_stream.py
 
 Feeds the 15 records NiFi keeps from `recentchanges_20.json` through the same
 code, and checks: 15 counted (7 add-book, 8 edit-book), shares add to 100%
-per window, a bad line and a record without a kind are skipped, a restart with
-the same checkpoint doesn't count anything twice, and append mode prints each
-window once after it closes.
+per window, a bad line, a record without a kind and unwanted kinds are skipped,
+a restart with the same checkpoint doesn't count anything twice, repeated edits
+are skipped, append mode prints each window once after it closes, and the
+numbers above each batch are right.
+
+## The numbers above each batch
+
+| Column | Meaning |
+|---|---|
+| `new` | Messages Spark pulled from Kafka |
+| `filtered` | Skipped: broken, no id, kind or time, or not `add-book`/`edit-book` |
+| `duplicates` | Skipped: this id was already counted |
+| `late` | `append` mode only: dropped because the window was already closed |
+| `counted` | Added to a window. `new` = `filtered` + `duplicates` + `late` + `counted` |
+
+`This batch` is for this batch only; `Total` is since the checkpoint was created.
+Spark reports `late` after a partial count, so several late edits of the same kind
+and window in one batch show as 1.
 
 ## Choices to explain
 
@@ -63,12 +78,19 @@ window once after it closes.
 - **Explicit schema with `from_json`:** only `id`, `kind`, `timestamp`; a
   message that doesn't fit becomes null and is filtered out instead of
   crashing the job.
+- **Kind filter in Spark too:** NiFi already keeps only `add-book` and
+  `edit-book`, but a message sent straight to Kafka skips NiFi. Spark checks the
+  kind again, so such a message can't change the percentages.
+- **Duplicates skipped by id:** `dropDuplicates(["id"])` remembers every id it
+  has counted, so an edit NiFi sends again is counted once. We don't limit it with
+  the watermark: NiFi can repeat an edit long after 2 minutes. The cost is that
+  this state keeps growing. That is fine for a demo; a long-running job would
+  need a time limit.
 - **Event time + UTC:** windows use the time the edit happened on Open
   Library, not when Spark saw it. The session time zone is UTC because the
   API's timestamps are UTC with no zone.
 - **Watermark (2 minutes):** Spark waits up to 2 minutes for late events,
-  then closes the window, prints it and drops its state, so memory doesn't
-  grow forever. One NiFi poll covers about 1.5 minutes of edits, so 2 minutes
+  then closes the window, prints it and drops its counts from memory. One NiFi poll covers about 1.5 minutes of edits, so 2 minutes
   is enough.
 - **Percentages in `foreachBatch`:** a streaming query can't run a second
   aggregation (the window total) on top of the first (count per kind). Inside
@@ -79,10 +101,27 @@ window once after it closes.
   only the kinds that changed, so the window total in that batch would be
   wrong. `complete` reprints every window each batch (good for a demo, but
   its state is never cleaned).
-- **Checkpoint:** stores Kafka offsets and the window counts. Restarting with
-  the same folder carries on where it stopped.
+- **Checkpoint:** stores Kafka offsets, the window counts and the ids already
+  counted. Restarting with the same folder carries on where it stopped. We also
+  keep the totals there (`batch-totals.json`).
 - **Duplicates after a restart:** Spark's checkpoint means Spark itself does
   not re-read old messages. Duplicates come from NiFi: its DetectDuplicate
   cache lives in memory, so after a NiFi restart it forgets the ids it saw and
-  can publish the same change again. Also, foreachBatch output is
+  can publish the same change again. Spark then shows it under `duplicates`. Also, foreachBatch output is
   at-least-once: if Spark crashes mid-batch, that batch is printed again.
+
+## Start and stop with a double-click (Windows)
+
+The files in `scripts/` need Docker Desktop, and Spark inside WSL (Ubuntu).
+
+| File | What it does |
+|---|---|
+| `start-all.bat` | Kafka, NiFi, Kafka UI, then Spark in its own window |
+| `start-kafka.bat`, `start-nifi.bat`, `start-kafka-ui.bat` | One part. NiFi and Kafka UI also start Kafka |
+| `spark-with-checkpoint.bat` | Continues where Spark stopped |
+| `spark-without-checkpoint.bat` | Counts everything in Kafka from the first message; the saved checkpoint isn't touched |
+| `send-messages.bat` | Asks what to send, then puts test messages in the topic (`send_messages.py`) |
+| `stop-spark.bat`, `stop-all.bat` | Stops Spark, or everything. Nothing is deleted |
+| `reset-checkpoint.bat` | Needed after `docker compose down`, or after changing the Spark code |
+
+`send_messages.py` is for testing only. The project's data comes from Open Library.
