@@ -22,3 +22,18 @@ so the right numbers are known in advance; test 6 read the real topic.
 - `producer-07-own-messages.txt` shows what was sent in test 7.
 - Lines starting with `#` are notes added while recording. Times are UTC, except
   Spark's own log lines and the window names in test 8, which are local time (UTC+2).
+
+## Screenshots
+
+One run on the real topic, 23 December 2026, `complete` mode, new checkpoint.
+
+| Screenshot | What it shows |
+|---|---|
+| [Start and batch 0](Screenshot%202026-12-23%20030355.png) | The `Reading 'openlibrary-changes'` line, then 515 new = 50 filtered + 50 duplicates + 415 counted |
+| [Batches 0 and 1](Screenshot%202026-12-23%20030359.png) | 33 new messages arrive and the total goes from 515 to 548 |
+| [Batch 8](Screenshot%202026-12-23%20030314.png) | 667 new = 50 filtered + 50 duplicates + 567 counted |
+
+Reading the same messages with the Kafka console consumer gives the same numbers.
+They include 150 messages we sent by hand to test the job: 50 with the wrong kind
+`bad_book` (filtered) and 100 test edits (counted, which is why the 00:49 window
+is so high). The other 517 came from Open Library: 467 counted and 50 repeated.
