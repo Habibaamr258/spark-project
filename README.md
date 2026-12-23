@@ -69,6 +69,8 @@ Each published message contains:
 
 For detailed installation, configuration, commands, and testing instructions, see **[Setup Guide](setup%20guide.md)**.
 
+For the Spark job, see the **[Spark guide](spark/README.md)** and the **[Spark test evidence](evidence/spark/README.md)**.
+
 ## Repository Structure
 
 ```text
